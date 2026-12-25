@@ -386,7 +386,7 @@ test('旧宿主：requestRejection 状态码保留且拒绝返回非空 JSON', a
 })
 
 test('旧宿主：非法状态码回落 403 而非透传', async () => {
-  for (const rejection of [true, 302, 600, 'denied', 0, NaN]) {
+  for (const rejection of [null, true, 302, 600, 'denied', 0, NaN]) {
     const env = setupPlugin({ rejection })
     const res = await env.call('GET', '/context-razor/api/sessions')
     assertJsonError(res, 403, /forbidden/i)
@@ -422,4 +422,41 @@ test('旧宿主：connection 访问抛错或 requestRejection 抛错时 fail-clo
     get() { throw new Error('connection getter exploded') },
   })
   assertJsonError(await throwingGetter.call('GET', '/context-razor/api/sessions'), 403, /trust check failed/i)
+})
+
+test('旧宿主：requestRejection / admit getter 抛错时 fail-closed 403 JSON', async () => {
+  const throwingRequestRejection = setupPlugin({
+    connection: {
+      get requestRejection() { throw new Error('requestRejection getter exploded') },
+    },
+  })
+  assertJsonError(
+    await throwingRequestRejection.call('GET', '/context-razor/api/sessions'),
+    403,
+    /trust check failed/i,
+  )
+
+  const throwingAdmit = setupPlugin({
+    connection: {
+      requestRejection: undefined,
+      get admit() { throw new Error('admit getter exploded') },
+    },
+  })
+  assertJsonError(
+    await throwingAdmit.call('GET', '/context-razor/api/sessions'),
+    403,
+    /trust check failed/i,
+  )
+})
+
+test('旧宿主：requestRejection 可用时不读取 admit getter', async () => {
+  const env = setupPlugin({
+    connection: {
+      requestRejection: () => undefined,
+      get admit() { throw new Error('admit getter exploded') },
+    },
+  })
+  const res = await env.call('GET', '/context-razor/api/sessions')
+  assert.equal(res.status, 200)
+  assert.deepEqual(res.payload.sessions, [])
 })

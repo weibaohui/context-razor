@@ -288,10 +288,18 @@ function resolvePermissionRejection(ctx, req, hasPeerArg, peer) {
     return { status: 403, error: 'forbidden: connection trust check failed' }
   }
   if (connection === undefined || connection === null) return undefined
-  if (typeof connection.requestRejection !== 'function') {
+  let hasRequestRejection
+  let hasAdmit
+  try {
+    hasRequestRejection = typeof connection.requestRejection === 'function'
+    hasAdmit = hasRequestRejection ? undefined : typeof connection.admit === 'function'
+  } catch {
+    return { status: 403, error: 'forbidden: connection trust check failed' }
+  }
+  if (!hasRequestRejection) {
     // 只有 admit() 的过渡宿主本应经 webServer 传入 peer；没有 peer 就 fail-closed。
     // 两者都没有的更早宿主没有鉴权栅栏，保持放行。
-    if (typeof connection.admit === 'function') {
+    if (hasAdmit) {
       return { status: 403, error: 'forbidden: authenticated peer required' }
     }
     return undefined
@@ -302,7 +310,7 @@ function resolvePermissionRejection(ctx, req, hasPeerArg, peer) {
   } catch {
     return { status: 403, error: 'forbidden: connection trust check failed' }
   }
-  if (rejection === undefined || rejection === null) return undefined
+  if (rejection === undefined) return undefined
   const status = normalizeAuthStatus(rejection)
   return { status, error: authErrorMessage(status) }
 }
