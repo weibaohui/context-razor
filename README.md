@@ -40,6 +40,7 @@ dsh 会话是 append-only 事件日志（深冻结 + zstd 校验），物理删�
 
 | 插件版本 | 适配 dsh 版本 | 备注 |
 |---------|--------------|------|
+| 0.5.0 | 0.3.0-rc.4 | 2026-12-25 修复 issue #7：适配 DSH 0.3 宿主鉴权契约——路由声明 `auth: 'required'`，新宿主校验 owner peer（无/非 owner 403、中止 401，均返回非空 JSON），旧宿主保留 `connection.requestRejection` 回退（400–599 状态码保留，非法值回落 403），新宿主路径不触碰 `connection` API；已在 @deepseek-ai/dsh@0.3.0-rc.4 隔离实例真机验证 API 200/401/403 与浏览器 UI |
 | 0.4.10 | 0.2.1-rc.2 | 修复 issue #6：裁剪 surfaceOp 改用宿主 `isReplaceOp` 的严格键名 `{ op, startSeq, endSeq }`——旧写法 `start`/`end` 因 `hasOwn('startSeq')` 为 false 直接抛 `invalid replace surfaceOp`，整次裁剪中断（0.4.8/0.4.9 均中招）；已在 @deepseek-ai/dsh@0.2.1-rc.2 下核对 `dsh-session` 的 `isReplaceOp` 源码，单测复刻同款严格键名校验（23 项通过） |
 | 0.4.5 | 0.1.7-rc.2 | 已在 @deepseek-ai/dsh@0.1.7-rc.2 下验证运行 |
 
